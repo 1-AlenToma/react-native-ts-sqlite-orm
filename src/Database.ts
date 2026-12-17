@@ -820,9 +820,10 @@ class Database<D extends string>
             item[columnName].length > 0
           ) {
             try {
-              item[columnName] = new Date(item[columnName]);
+              const parsed = new Date(item[columnName]);
+              item[columnName] = !isNaN(parsed.getTime()) ? parsed : undefined;
             } catch {
-              /// ignore
+              item[columnName] = undefined;
             }
           }
         });

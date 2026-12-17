@@ -157,7 +157,7 @@ class Functions {
 
     translateToSqliteValue(v: any) {
         if (v === null || v === undefined)
-            return v;
+            return null;
         if (this.isDate(v))
             return (v as Date).toISOString();
         if (typeof v === "boolean")
@@ -171,7 +171,7 @@ class Functions {
         const table = database.tables.find(x => x.tableName == tableName);
         const encryptValue = typeof v === "string" && column && table && table.props.find(f => f.columnName === column && f.encryptionKey) != undefined;
         v = this.translateToSqliteValue(v);
-        if (encryptValue) {
+        if (encryptValue && v != null) {
             v = this.encrypt(v, table.props.find(x => x.columnName === column)?.encryptionKey ?? "");
         }
 
