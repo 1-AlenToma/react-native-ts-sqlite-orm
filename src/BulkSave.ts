@@ -271,45 +271,65 @@ export default class BulkSave<
     await db.triggerWatch([], "onBulkSave", undefined, this.tableName);
   }
 
-  async execute() {
-    if (this.quries.length > 0) {
-      if (this.dbContext.db?.executeSql != undefined) {
-        let qs = [...this.quries.filter(x => !x.parseble)];
-        let sql = [];
-        let c = "?";
-        const tempQuestionMark = "#questionMark";
-        for (let q of this.quries.filter(x => x.parseble)) {
-          let s = new StringBuilder(q.sql);
-          while (s.indexOf(c) !== -1 && q.args.length > 0) {
-            let value = q.args.shift();
-            if (Functions.isDefained(value) && typeof value === "string") {
-              if (value.indexOf(c) !== -1)
-                value = value.replace(
-                  new RegExp("\\" + c, "gmi"),
-                  tempQuestionMark
-                );
-              value = `'${value}'`;
+  async execute(chunkSize = 500) {
+    if (this.quries.length === 0) return;
+
+    if (this.dbContext.db?.executeSql !== undefined) {
+      const qs = [...this.quries.filter(x => !x.parseble)];
+      const parseableQueries = this.quries.filter(x => x.parseble);
+      const c = "?";
+      const tempQuestionMark = "#questionMark";
+
+      let currentBatch: string[] = [];
+
+      const flushBatch = () => {
+        if (currentBatch.length === 0) return;
+        qs.push({
+          sql: currentBatch
+            .join(";\n")
+            .replace(new RegExp(tempQuestionMark, "gmi"), c),
+          args: [],
+        });
+        currentBatch = [];
+      };
+
+      for (const q of parseableQueries) {
+        const s = new StringBuilder(q.sql);
+        let argIdx = 0;
+
+        while (s.indexOf(c) !== -1 && argIdx < q.args.length) {
+          let value = q.args[argIdx++];
+
+          if (Functions.isDefained(value) && typeof value === "string") {
+            // 1. Escape single quotes so titles/URLs with ' don't break SQL
+            value = value.replace(/'/g, "''");
+            // 2. Protect literal ? characters inside values
+            if (value.indexOf(c) !== -1) {
+              value = value.replace(/\?/g, tempQuestionMark);
             }
-            if (!Functions.isDefained(value))
-              value = "NULL";
-            s.replaceIndexOf(c, value.toString());
+            value = `'${value}'`;
+          } else if (!Functions.isDefained(value)) {
+            value = "NULL";
           }
-          sql.push(s);
+
+          s.replaceIndexOf(c, value.toString());
         }
-        if (sql.length > 0)
-          qs.push({
-            sql: sql
-              .join(";\n")
-              .replace(
-                new RegExp(tempQuestionMark, "gmi"),
-                c
-              ),
-            args: []
-          });
-        await this.dbContext.executeRawSql(qs);
-      } else await this.dbContext.executeRawSql(this.quries);
-      const db = this.dbContext as IDataBaseExtender<D>;
-      await db.triggerWatch([], "onBulkSave", undefined, this.tableName);
+
+        currentBatch.push(s.toString());
+
+        if (currentBatch.length >= chunkSize) {
+          flushBatch();
+        }
+      }
+
+      flushBatch();
+      await this.dbContext.executeRawSql(qs);
+    } else {
+      await this.dbContext.executeRawSql(this.quries);
     }
+
+    this.quries = [];
+    const db = this.dbContext as IDataBaseExtender<D>;
+    await db.triggerWatch([], "onBulkSave", undefined, this.tableName);
   }
 }

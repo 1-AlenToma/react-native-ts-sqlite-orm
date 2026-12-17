@@ -1,6 +1,6 @@
 {
   "name": "react-native-ts-sqlite-orm",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "This is a fully typescript sqlite-ORM-builder",
   "source": "./src/index.ts",
   "main": "./lib/commonjs/index.js",
