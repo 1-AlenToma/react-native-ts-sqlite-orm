@@ -117,7 +117,7 @@ export interface ColumnProps<T, D extends string> {
   isAutoIncrement?: boolean;
   isUnique?: boolean;
   encryptionKey?: string;
-  defaultValue?: string | boolean | number;
+  defaultValue?: string | boolean | number | Date;
 }
 
 export type ITableBuilder<T, D extends string> = {
@@ -148,8 +148,11 @@ export type ITableBuilder<T, D extends string> = {
    * @param parentIdKey 
    */
   hasOne<C extends IId<D>>(prop: ObjectPropertyNamesNames<T>, tableName: D, foreignkey: NonFunctionPropertyNames<C>, idProp?: NonFunctionPropertyNames<T>): ITableBuilder<T, D>;
-
-
+  /**
+   * Add default value to the db
+   * @param defaultValue 
+   */
+  defaultValue(defaultValue: string | boolean | number | Date): ITableBuilder<T, D>;
 
   /**
    * add the prop so you could load it in querySelector or item load method

@@ -83,10 +83,13 @@ class Functions {
     };
 
     dbDefaultValue(columnType: ColumnType, value?: any) {
-        if (value == undefined)
+        if (value == undefined && columnType == "String")
             return "";
         if (value === null)
             return ` DEFAULT NULL`;
+
+        if (this.isDate(value) && columnType == "DateTime")
+            return ` DEFAULT '${value.toISOString()}'`;
 
         if (columnType == "JSON" && typeof value == "object")
             value = JSON.stringify(value);

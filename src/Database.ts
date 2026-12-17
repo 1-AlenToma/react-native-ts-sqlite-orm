@@ -406,6 +406,53 @@ class Database<D extends string>
     }
   }
 
+  private async getUique(item: IId<D>) {
+    if (item.id != undefined && item.id > 0)
+      return Functions.single(
+        await this.where<IId<D>>(
+          item.tableName,
+          { id: item.id }
+        )
+      );
+    this.log("Executing getUique...");
+    const trimValue = (value: any) => {
+      if (typeof value === "string")
+        return (value as string).trim();
+      return value;
+    };
+
+    var filter = {} as any;
+    var addedisUnique = false;
+    var table = this.tables.find(
+      x => x.tableName === item.tableName
+    );
+    if (table)
+      table.props
+        .filter(x => x.isUnique === true)
+        .forEach(x => {
+          var anyItem = item as any;
+          var columnName = x.columnName as string;
+          if (
+            anyItem[columnName] !== undefined &&
+            anyItem[columnName] !== null
+          ) {
+            filter[columnName] = trimValue(
+              anyItem[columnName]
+            );
+            addedisUnique = true;
+          }
+        });
+
+    if (!addedisUnique) return undefined;
+
+    return Functions.single(
+      await this.where<IId<D>>(
+        item.tableName,
+        filter
+      )
+    );
+  }
+
   private async localSave<T extends IId<D>>(
     item?: T,
     insertOnly?: Boolean,
@@ -483,52 +530,6 @@ class Database<D extends string>
     await this.execute(q, items.map(x => x.id));
   }
 
-  private async getUique(item: IId<D>) {
-    if (item.id != undefined && item.id > 0)
-      return Functions.single(
-        await this.where<IId<D>>(
-          item.tableName,
-          { id: item.id }
-        )
-      );
-    this.log("Executing getUique...");
-    const trimValue = (value: any) => {
-      if (typeof value === "string")
-        return (value as string).trim();
-      return value;
-    };
-
-    var filter = {} as any;
-    var addedisUnique = false;
-    var table = this.tables.find(
-      x => x.tableName === item.tableName
-    );
-    if (table)
-      table.props
-        .filter(x => x.isUnique === true)
-        .forEach(x => {
-          var anyItem = item as any;
-          var columnName = x.columnName as string;
-          if (
-            anyItem[columnName] !== undefined &&
-            anyItem[columnName] !== null
-          ) {
-            filter[columnName] = trimValue(
-              anyItem[columnName]
-            );
-            addedisUnique = true;
-          }
-        });
-
-    if (!addedisUnique) return undefined;
-
-    return Functions.single(
-      await this.where<IId<D>>(
-        item.tableName,
-        filter
-      )
-    );
-  }
 
   private async selectLastRecord<T>(item: IId<D>) {
     this.info("Executing SelectLastRecord... ");

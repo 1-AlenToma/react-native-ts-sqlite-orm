@@ -74,7 +74,7 @@ export class TableBuilder<T, D extends string> implements ITableBuilder<T, D> {
     return this;
   }
 
-  defaultValue(defaultValue: string | boolean | number) {
+  defaultValue(defaultValue: string | boolean | number | Date) {
     this.getLastProp.defaultValue = defaultValue;
     return this as ITableBuilder<T, D>;
   }
