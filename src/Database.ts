@@ -430,8 +430,7 @@ class Database<D extends string>
       const rawValue = record[columnName];
 
       if (rawValue !== undefined && rawValue !== null) {
-        let cleanValue = Functions.translateAndEncrypt(rawValue, this as any, item.tableName, columnName);
-        //const cleanValue = typeof rawValue === "string" ? rawValue.trim() : rawValue;
+        const cleanValue = typeof rawValue === "string" ? rawValue.trim() : rawValue;
 
         if (cleanValue !== "") {
           filter[columnName] = cleanValue;
