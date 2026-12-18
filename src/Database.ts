@@ -406,50 +406,44 @@ class Database<D extends string>
     }
   }
 
-  private async getUique(item: IId<D>) {
-    if (item.id != undefined && item.id > 0)
-      return Functions.single(
-        await this.where<IId<D>>(
-          item.tableName,
-          { id: item.id }
-        )
+  private async getUnique(item: IId<D>): Promise<IId<D> | undefined> {
+    if (item.id !== undefined && item.id > 0) {
+      const data = Functions.single(
+        await this.where<IId<D>>(item.tableName, { id: item.id })
       );
-    this.log("Executing getUique...");
-    const trimValue = (value: any) => {
-      if (typeof value === "string")
-        return (value as string).trim();
-      return value;
-    };
+      if (data) return data;
+    }
 
-    var filter = {} as any;
-    var addedisUnique = false;
-    var table = this.tables.find(
-      x => x.tableName === item.tableName
-    );
-    if (table)
-      table.props
-        .filter(x => x.isUnique === true)
-        .forEach(x => {
-          var anyItem = item as any;
-          var columnName = x.columnName as string;
-          if (
-            anyItem[columnName] !== undefined &&
-            anyItem[columnName] !== null
-          ) {
-            filter[columnName] = trimValue(
-              anyItem[columnName]
-            );
-            addedisUnique = true;
-          }
-        });
+    this.log("Executing getUnique...");
 
-    if (!addedisUnique) return undefined;
+    const table = this.tables.find((x) => x.tableName === item.tableName);
+    if (!table) return undefined;
+
+    const filter: Record<string, any> = {};
+    const record = item as Record<string, any>;
+    let hasUniqueFilter = false;
+
+    const uniqueProps = table.props.filter((x) => x.isUnique);
+
+    for (const prop of uniqueProps) {
+      const columnName = prop.columnName as string;
+      const rawValue = record[columnName];
+
+      if (rawValue !== undefined && rawValue !== null) {
+        let cleanValue = Functions.translateAndEncrypt(rawValue, this as any, item.tableName, columnName);
+        //const cleanValue = typeof rawValue === "string" ? rawValue.trim() : rawValue;
+
+        if (cleanValue !== "") {
+          filter[columnName] = cleanValue;
+          hasUniqueFilter = true;
+        }
+      }
+    }
+
+    if (!hasUniqueFilter) return undefined;
 
     return Functions.single(
-      await this.where<IId<D>>(
-        item.tableName,
-        filter
-      )
+      await this.where<IId<D>>(item.tableName, filter)
     );
   }
 
@@ -466,7 +460,7 @@ class Database<D extends string>
     try {
 
       this.log("Executing Save...");
-      const uiqueItem = await this.getUique(item);
+      const uiqueItem = await this.getUnique(item);
       let table = this.tables.find(x => x.tableName == item.tableName);
       const keys = Functions.getAvailableKeys(await this.allowedKeys(item.tableName, true), item);
       const sOperations = uiqueItem ? "UPDATE" : "INSERT";

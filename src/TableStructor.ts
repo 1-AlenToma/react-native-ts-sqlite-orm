@@ -139,9 +139,7 @@ export class TableBuilder<T, D extends string> implements ITableBuilder<T, D> {
   }
 
   encrypt(encryptionKey: string) {
-    if (
-      this.getLastProp.columnType !== "String"
-    ) {
+    if (this.getLastProp.columnType !== "String") {
       const ms = `Error:Encryption can only be done to columns with String Types. (${this.tableName
         }.${this.getLastProp.columnName as string
         })`;
